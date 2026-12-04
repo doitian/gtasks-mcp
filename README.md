@@ -75,15 +75,12 @@ npx wrangler login
 npm run deploy
 ```
 
-`wrangler.jsonc` binds a KV namespace named `OAUTH_KV` without an `id`, so
-Wrangler provisions it on first deploy. If your Wrangler version requires an
-explicit namespace, run:
+`wrangler.jsonc` pins the `OAUTH_KV` namespace used by this deployment.
+If you fork the repo, create your own namespace and replace the `id`:
 
 ```sh
 npx wrangler kv namespace create OAUTH_KV
 ```
-
-and add the returned `id` to the `kv_namespaces` entry.
 
 Set the secrets:
 

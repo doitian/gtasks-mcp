@@ -7,8 +7,9 @@
   "observability": {
     "enabled": true
   },
-  // Wrangler provisions this namespace on first deploy when `id` is omitted.
-  // Run `npx wrangler kv namespace create OAUTH_KV` and add `id` if your
-  // Wrangler version does not.
-  "kv_namespaces": [{ "binding": "OAUTH_KV" }]
+  // Pinned so Cloudflare Workers Builds does not need to provision it.
+  // Forks must create their own namespace and replace this id.
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "04acf394ae4940b09f47e0cac3390fe1" }
+  ]
 }

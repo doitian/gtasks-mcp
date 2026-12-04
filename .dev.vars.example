@@ -1,0 +1,11 @@
+# Copy to .dev.vars for `wrangler dev`.
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret
+# Comma/space-separated. Exact addresses, *@domain, or * for any verified account.
+ALLOWED_EMAILS=you@example.com
+
+# Optional: 32+ character secret to remember consent per MCP client.
+# CONSENT_SECRET=
+
+# Optional: used to resolve "today" and "tomorrow" due dates. Defaults to UTC.
+# TASKS_TIMEZONE=Asia/Shanghai

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gtasks-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true
+  },
+  // Wrangler provisions this namespace on first deploy when `id` is omitted.
+  // Run `npx wrangler kv namespace create OAUTH_KV` and add `id` if your
+  // Wrangler version does not.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }]
+}

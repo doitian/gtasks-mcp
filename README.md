@@ -142,6 +142,18 @@ The server supports the 2026-07-28 MCP revision and the stateless 2025-era
 fallback. Legacy `GET`/`DELETE` session operations return `405`; use
 Streamable HTTP `POST`.
 
+## Git-connected Workers
+
+When the Worker is connected to this repository through Workers Builds, the Git
+build is the source of truth. Do not click **Deploy** in the dashboard code
+editor: it deploys the editor contents (often the starter “Hello world”
+template) as a new version and replaces the Git-deployed code. Put bindings in
+`wrangler.jsonc` and redeploy through Git.
+
+If the live URL returns `Hello world` after a successful build, open the
+Worker’s **Deployments** tab and check which version is active. A dashboard or
+Quick Edit deployment can sit on top of the Git build.
+
 ## Local development
 
 ```sh

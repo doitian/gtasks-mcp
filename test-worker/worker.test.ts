@@ -118,7 +118,7 @@ async function register(clientName = "Vitest Client"): Promise<string> {
 
 async function beginAuthorization(
   clientId: string,
-  options: { verifier?: string; scope?: string } = {},
+  options: { verifier?: string; scope?: string; resource?: string } = {},
 ): Promise<{ consent: Response; handle: string; cookies: string }> {
   const url = new URL(`${ORIGIN}/authorize`);
   const params = new URLSearchParams({
@@ -130,6 +130,7 @@ async function beginAuthorization(
     code_challenge_method: "S256",
   });
   if (options.scope !== undefined) params.set("scope", options.scope);
+  if (options.resource !== undefined) params.set("resource", options.resource);
   url.search = params.toString();
   const consent = await SELF.fetch(url, { redirect: "manual" });
   expect(consent.status).toBe(200);
@@ -164,17 +165,23 @@ function callbackUrl(state: string): string {
   return `${ORIGIN}/callback?state=${state}&code=google-code`;
 }
 
-async function exchangeCode(clientId: string, code: string, verifier = VERIFIER): Promise<Response> {
+async function exchangeCode(
+  clientId: string,
+  code: string,
+  options: { verifier?: string; resource?: string } = {},
+): Promise<Response> {
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: REDIRECT_URI,
+    client_id: clientId,
+    code_verifier: options.verifier ?? VERIFIER,
+  });
+  if (options.resource !== undefined) body.set("resource", options.resource);
   return SELF.fetch(`${ORIGIN}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: REDIRECT_URI,
-      client_id: clientId,
-      code_verifier: verifier,
-    }).toString(),
+    body: body.toString(),
   });
 }
 
@@ -183,8 +190,9 @@ async function mcpCall(
   id: number,
   method: string,
   params: Record<string, unknown> = {},
+  path = "/mcp",
 ): Promise<Record<string, any>> {
-  const response = await SELF.fetch(`${ORIGIN}/mcp`, {
+  const response = await SELF.fetch(`${ORIGIN}${path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -329,6 +337,46 @@ describe("Worker OAuth and MCP integration", () => {
     const response = await SELF.fetch(url, { redirect: "manual" });
     expect(response.status).toBe(302);
     expect(new URL(response.headers.get("Location")!).searchParams.get("error")).toBe("invalid_scope");
+  });
+
+  test("accepts /mcp/ and a trailing-slash resource parameter", async () => {
+    const unauthenticated = await SELF.fetch(`${ORIGIN}/mcp/`, { method: "POST" });
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.headers.get("WWW-Authenticate")).toContain(
+      `${ORIGIN}/.well-known/oauth-protected-resource/mcp`,
+    );
+
+    for (const path of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/",
+      "/.well-known/oauth-protected-resource/mcp/",
+    ]) {
+      const metadata = await SELF.fetch(`${ORIGIN}${path}`);
+      expect(metadata.status).toBe(200);
+      expect(((await metadata.json()) as { resource: string }).resource).toBe(`${ORIGIN}/mcp`);
+    }
+
+    const clientId = await register();
+    const { handle, cookies } = await beginAuthorization(clientId, {
+      resource: `${ORIGIN}/mcp/`,
+    });
+    const approved = await approve(handle, cookies);
+    const callback = await SELF.fetch(callbackUrl(approved.state), {
+      headers: { Cookie: approved.cookies },
+      redirect: "manual",
+    });
+    const code = new URL(callback.headers.get("Location")!).searchParams.get("code");
+    const tokenResponse = await exchangeCode(clientId, code!, { resource: `${ORIGIN}/mcp/` });
+    expect(tokenResponse.status).toBe(200);
+    const tokens = (await tokenResponse.json()) as { access_token: string };
+    const listed = await mcpCall(
+      tokens.access_token,
+      1,
+      "tools/call",
+      { name: "gtasks_lists", arguments: {} },
+      "/mcp/",
+    );
+    expect(listed.result.structuredContent).toEqual({ lists: [{ id: "list-1", name: "Work" }] });
   });
 
   test("defaults a missing or empty scope to gtasks", async () => {

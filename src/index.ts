@@ -1,5 +1,6 @@
 import { GrantType, OAuthError, OAuthProvider, insufficientScope } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { canonicalizeRequest } from "./canonical";
 import { isEmailAllowed } from "./allowlist";
 import type { AuthProps, AuthedContext, Env } from "./env";
 import {
@@ -146,7 +147,8 @@ function providerFor(request: Request, env: Env): OAuthProvider<Env> {
 }
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    return providerFor(request, env).fetch(request, env, ctx);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const canonical = await canonicalizeRequest(request);
+    return providerFor(canonical, env).fetch(canonical, env, ctx);
   },
 } satisfies ExportedHandler<Env>;

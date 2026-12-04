@@ -138,8 +138,8 @@ Worker, open the consent page, then send you to Google. After sign-in, the
 client receives an MCP access token; the Worker keeps the Google refresh token
 inside the encrypted grant.
 
-The server supports the 2026-07-28 MCP revision and the stateless 2025-era
-fallback. Legacy `GET`/`DELETE` session operations return `405`; use
+Both `/mcp` and `/mcp/` are accepted. The server supports the 2026-07-28 MCP
+revision and the stateless 2025-era fallback. Legacy `GET`/`DELETE` session operations return `405`; use
 Streamable HTTP `POST`.
 
 ## Git-connected Workers

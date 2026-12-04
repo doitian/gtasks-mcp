@@ -14,6 +14,7 @@ import {
   buildGoogleAuthUrl,
   exchangeGoogleCode,
   fetchGoogleEmail,
+  defaultFetch,
   revokeGoogleToken,
   type FetchLike,
 } from "./google";
@@ -231,7 +232,7 @@ export async function handleCallback(
   request: Request,
   env: OAuthEnv,
   oauth: OAuthHelpers,
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = defaultFetch,
 ): Promise<Response> {
   let resumed: ResumedUpstream<UpstreamData>;
   try {

@@ -8,7 +8,7 @@ const REDIRECT_URI = "http://127.0.0.1:9999/callback";
 const ALLOWED_EMAIL = "me@example.com";
 const VERIFIER = "test-verifier-0123456789-0123456789-0123456789";
 
-const realFetch = globalThis.fetch;
+const realFetch = globalThis.fetch.bind(globalThis);
 
 let googleEmail = ALLOWED_EMAIL;
 let googleVerified = true;
@@ -23,7 +23,10 @@ function json(data: unknown, status = 200): Response {
 }
 
 beforeAll(() => {
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (function (this: unknown, input: RequestInfo | URL, init?: RequestInit) {
+    if (this !== undefined && this !== globalThis) {
+      throw new Error("Illegal invocation: function called with incorrect `this` reference.");
+    }
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.origin === "https://oauth2.googleapis.com") {
       if (url.pathname === "/revoke") {

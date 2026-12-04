@@ -10,6 +10,9 @@ export const GOOGLE_OAUTH_SCOPES = `openid email ${GOOGLE_TASKS_SCOPE}`;
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+// Cloudflare's global fetch must not be called with a foreign `this`.
+export const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
+
 export class GoogleApiError extends Error {
   constructor(
     message: string,
@@ -100,7 +103,7 @@ export async function exchangeGoogleCode(
     codeVerifier: string;
     redirectUri: string;
   },
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = defaultFetch,
 ): Promise<GoogleTokens> {
   const response = await fetchImpl(GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -125,7 +128,7 @@ export async function exchangeGoogleCode(
 
 export async function refreshGoogleAccessToken(
   options: { clientId: string; clientSecret: string; refreshToken: string },
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = defaultFetch,
 ): Promise<GoogleTokens> {
   const response = await fetchImpl(GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -146,7 +149,7 @@ export async function refreshGoogleAccessToken(
   return tokens;
 }
 
-export async function fetchGoogleEmail(accessToken: string, fetchImpl: FetchLike = fetch): Promise<string> {
+export async function fetchGoogleEmail(accessToken: string, fetchImpl: FetchLike = defaultFetch): Promise<string> {
   const response = await fetchImpl(GOOGLE_USERINFO_URL, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(30_000),
@@ -164,7 +167,7 @@ export async function fetchGoogleEmail(accessToken: string, fetchImpl: FetchLike
   return data.email.trim().toLowerCase();
 }
 
-export async function revokeGoogleToken(token: string, fetchImpl: FetchLike = fetch): Promise<void> {
+export async function revokeGoogleToken(token: string, fetchImpl: FetchLike = defaultFetch): Promise<void> {
   try {
     await fetchImpl(GOOGLE_REVOKE_URL, {
       method: "POST",
@@ -208,7 +211,7 @@ export class GoogleTasks {
       fetchImpl?: FetchLike;
     },
   ) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? defaultFetch;
   }
 
   private get refreshToken(): string {
@@ -252,8 +255,9 @@ export class GoogleTasks {
     for (const [key, value] of Object.entries(options.query ?? {})) {
       if (value != null) url.searchParams.set(key, String(value));
     }
+    const fetchImpl = this.fetchImpl;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await this.fetchImpl(url, {
+      const response = await fetchImpl(url, {
         method: options.method ?? "GET",
         headers: {
           Authorization: `Bearer ${await this.token()}`,

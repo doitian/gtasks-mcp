@@ -249,6 +249,25 @@ describe("GoogleTasks", () => {
     expect(move.url.searchParams.get("previous")).toBe("s");
   });
 
+  test("calls fetch without binding it to the client instance", async () => {
+    const receivers: unknown[] = [];
+    const fake = function (this: unknown, input: RequestInfo | URL) {
+      receivers.push(this);
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.origin === "https://oauth2.googleapis.com") return Promise.resolve(tokenResponse("access"));
+      return Promise.resolve(jsonResponse({ items: [] }));
+    } as FetchLike;
+    const api = new GoogleTasks({
+      clientId: "this-client",
+      clientSecret: "secret",
+      refreshToken: "this-refresh",
+      fetchImpl: fake,
+    });
+    await api.lists();
+    expect(receivers.length).toBeGreaterThan(1);
+    expect(receivers.every(receiver => receiver === undefined || receiver === globalThis)).toBe(true);
+  });
+
   test("throws a typed error with the Google message", async () => {
     const { fetch } = recordingFetch(call => {
       if (call.url.origin === "https://oauth2.googleapis.com") return tokenResponse("access");
